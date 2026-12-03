@@ -39,32 +39,12 @@ export default {
         config() {
             this.edit_state = this.initalize_edit_state()
             this.empty_edit_state = this.initalize_edit_state()
-            this.fix_edit_box_formatting()
-        },
-        editor_open() {
-            this.fix_edit_box_formatting()
         }
     },
     methods: {
         $p(selector) {
             const panel = this.$el?.closest('[data-panel]')
             return panel ? $(panel).find(selector) : $(selector)
-        },
-        fix_edit_box_formatting() {
-            let editBoxes = this.$p(".edit-box label");
-            let heightDiff = 0;
-            let maxHeight = 0;
-            for (let i = 0; i < editBoxes.length; i++) {
-                const height = editBoxes[i].offsetHeight;
-                if (height > maxHeight) {
-                    maxHeight = height;
-                    heightDiff += 1;
-                }
-            }
-            if (heightDiff > 0) {
-                this.$p(".edit-box label").css('justify-content', 'flex-start');
-                this.$p(".edit-box label").css('height', maxHeight-24 + "px");
-            }
         },
         parse_options(edit_config) {
             if (typeof edit_config !== "object") { return null }
@@ -380,14 +360,13 @@ export default {
                 <div class="over-hide z-bigger mt2 editor-container">
                     <p class="f3 annotation-label ttu mv1">{{ config.interface_text.annotation_editor.add_edit_header }} <i class="fa-solid fa-plus"></i></p>
                     <div class="row">
-                        <p class="mb2 b tracked-light"><i>{{ config.interface_text.annotation_editor.select_edit_header }}.</i>
-                        </p>
-                        <div class="tc mb3">
-                            <div v-for="item in config.edits" :key="item.id" class="edit-box mr2 dib">
+                        <p class="vipr-question-label">{{ config.interface_text.annotation_editor.select_edit_header }}</p>
+                        <div class="vipr-question-options vipr-edit-categories" role="radiogroup" :aria-label="config.interface_text.annotation_editor.select_edit_header">
+                            <div v-for="item in config.edits" :key="item.name" class="vipr-choice">
                                 <input @click="show_span_selection" class="checkbox-tools-edit-category checkbox-tools" type="radio" :name="'edit_cotegory_' + panelId"
                                     :id="`edit_cotegory-${item.name}-${panelId}`" :value="item.name">
                                 <label :class="`txt-${item.name}`" :for="`edit_cotegory-${item.name}-${panelId}`">
-                                    <i :class="`fa-solid ${item.icon} fa-1-5x mb1`"></i>
+                                    <i :class="`fa-solid ${item.icon}`" aria-hidden="true"></i>
                                     {{ item.label }}
                                 </label>
                             </div>
@@ -414,7 +393,7 @@ export default {
                         </div>
                     </div>
                 </div>
-                <div class="buttons tc mt2">
+                <div class="buttons vipr-editor-actions">
                     <button @click="cancel_click" class="cancel-button b quality_button bw0 ba mr2 br-pill-ns grow" type="button">{{ config.interface_text.buttons.cancel_label }} <i class="fa-solid fa-close"></i></button>
                     <button @click="save_click" :class="{'o-40': add_edit_disabled, 'grow': !add_edit_disabled}" :disabled="add_edit_disabled" 
                         class="confirm-button b quality_button bw0 ba ml2 br-pill-ns" type="button">{{ config.interface_text.buttons.save_label }} <i class="fa-solid fa-check"></i></button>
@@ -425,17 +404,19 @@ export default {
         <div v-for="item in config.edits" :key="item.id">
             <div class="quality-selection w-100" :id="`${item.name}_edit_annotation`" :data-category="item.name">
                 <div id="dropdown-button-container">
-                    <div class="over-hide z-bigger mt3 editor-container">
+                    <div class="over-hide z-bigger editor-container">
                         <p class="f3 annotation-label ttu mv1">{{ config.interface_text.annotation_editor.add_edit_header }} <i class="fa-solid fa-pencil"></i></p>
-                        <div class='single_part' />
-                        <div class="f4 mt0 mb2 tc">
-                            <span :class="`edit-type txt-${item.name} f3`">{{ item.label }}:  </span>
-
-                            <span v-if="item.enable_input" v-html="annotating_edit_span.source"></span>
-                            <span v-if="item.enable_input && item.enable_output" :class="`edit-type txt-${item.name} f3`">&nbsp;{{ config.interface_text.annotation_editor.composite_span_unification }}&nbsp;</span>
-                            <span v-if="item.enable_output" v-html="annotating_edit_span.target"></span>
-                            
-                            <span v-if="item.type == 'composite'" v-html="annotating_edit_span.composite"></span>
+                        <div class="vipr-edit-summary">
+                            <p class="vipr-edit-kind">{{ item.label }}</p>
+                            <div v-if="item.enable_input && annotating_edit_span.source" class="vipr-edit-excerpt">
+                                <span class="vipr-excerpt-label">{{ config.interface_text.typology.source_label }}</span>
+                                <span v-html="annotating_edit_span.source"></span>
+                            </div>
+                            <div v-if="item.enable_output && annotating_edit_span.target" class="vipr-edit-excerpt">
+                                <span class="vipr-excerpt-label">{{ config.interface_text.typology.target_label }}</span>
+                                <span v-html="annotating_edit_span.target"></span>
+                            </div>
+                            <div v-if="item.type == 'composite'" class="vipr-edit-excerpt" v-html="annotating_edit_span.composite"></div>
                         </div>
 
                         <div class="row">
@@ -445,7 +426,7 @@ export default {
                             </div>
                         </div>
                     </div>
-                    <div class="buttons tc">
+                    <div class="buttons vipr-editor-actions">
                         <button @click="cancel_annotation_click(item.name, $e)" class="cancel-button b quality_button bw0 ba mr2 br-pill-ns grow" type="button">{{ config.interface_text.buttons.cancel_label }} <i class="fa-solid fa-close"></i></button>
                         <button @click="save_annotation_click(item.name, $e)" class="confirm-button b quality_button bw0 ba ml2 br-pill-ns"
                             :class="{'o-40': annotate_edit_disabled(item), 'grow': !annotate_edit_disabled(item)}" :disabled="annotate_edit_disabled(item)">{{ config.interface_text.buttons.save_label }} <i class="fa-solid fa-check"></i></button>

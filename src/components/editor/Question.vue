@@ -24,18 +24,6 @@ export default {
         'config'
     ],
     data() { 
-        let col_size = 16;
-        if ('options' in this.question) {
-            switch (this.question.options.length) {
-                case 1: col_size = 50; break;
-                case 2: col_size = 50; break;
-                case 3: col_size = 33; break;
-                case 4: col_size = 25; break;
-                case 5: col_size = 16; break;
-                case 6: col_size = 16; break;
-            }
-        }
-
         let div_name;
         if (Boolean(this.isRoot === 'true')) {
             div_name = `question-${this.edit_type.name}-${this.question.name}`
@@ -44,7 +32,6 @@ export default {
         }
 
         return {
-            col_size: col_size,
             div_name: div_name
         } 
     },
@@ -150,12 +137,12 @@ export default {
 </script>
 
 <template>
-    <div :class="getClassNames()" :annotated="isAnnotated()" :id="`question_${edit_type.name}_${question.name}`">
+    <div class="vipr-question" :class="getClassNames()" :annotated="isAnnotated()" :id="`question_${edit_type.name}_${question.name}`">
         <!-- If the question has children -->
         <div v-if="isObject(question.options)">
-            <p class="mb3 b tracked-light">{{ question.question }}</p>
-            <div class="tc" >
-                <div :class="`column-severity wmin-${col_size}`" v-for="option in question.options" :key="option.id">
+            <p class="vipr-question-label">{{ question.question }}</p>
+            <div class="vipr-question-options" role="radiogroup" :aria-label="question.question">
+                <div class="vipr-choice" v-for="option in question.options" :key="option.name">
                     <input @click="show_next_question" class="checkbox-tools checkbox-tools-severity " type="radio" :name="question.name + '_' + panelId"
                         :id="`${div_name}-${option.name}-${panelId}`" :value="option.name" @input="update_edit_state($event.target.value)">
                     <label :class="`for-checkbox-tools-severity question-${edit_type.name}`" :for="`${div_name}-${option.name}-${panelId}`">
@@ -173,23 +160,23 @@ export default {
 
         <!-- If the question is likert-3 -->
         <div v-if="question.options === 'likert-3'">
-            <p class="mb3 b tracked-light">{{ question.question }}</p>
-            <div class="tc">
-                <div class="column-severity w-33">
+            <p class="vipr-question-label">{{ question.question }}</p>
+            <div class="vipr-question-options" role="radiogroup" :aria-label="question.question">
+                <div class="vipr-choice">
                     <input @click="show_next_question" class="checkbox-tools checkbox-tools-severity " type="radio" :name="`${div_name}-severity-${panelId}`"
                         :id="`${div_name}-severity-1-${panelId}`" value="minor" @input="update_edit_state($event.target.value)">
                     <label :class="`for-checkbox-tools-severity question-${edit_type.name}`" :for="`${div_name}-severity-1-${panelId}`">
                         {{ config.interface_text.questions.likert_1 }}
                     </label>
                 </div>
-                <div class="column-severity w-33">
+                <div class="vipr-choice">
                     <input @click="show_next_question" class="checkbox-tools checkbox-tools-severity " type="radio" :name="`${div_name}-severity-${panelId}`"
                         :id="`${div_name}-severity-2-${panelId}`" value="somewhat" @input="update_edit_state($event.target.value)">
                     <label :class="`for-checkbox-tools-severity question-${edit_type.name}`" :for="`${div_name}-severity-2-${panelId}`">
                         {{ config.interface_text.questions.likert_2 }}
                     </label>
                 </div>
-                <div class="column-severity w-33">
+                <div class="vipr-choice">
                     <input @click="show_next_question" class="checkbox-tools checkbox-tools-severity " type="radio" :name="`${div_name}-severity-${panelId}`"
                         :id="`${div_name}-severity-3-${panelId}`" value="a lot" @input="update_edit_state($event.target.value)">
                     <label :class="`for-checkbox-tools-severity question-${edit_type.name}`" :for="`${div_name}-severity-3-${panelId}`">
@@ -201,37 +188,30 @@ export default {
 
         <!-- If the question is binary -->
         <div v-if="question.options === 'binary'">
-            <p class="mt0 pt2 mb3 b tracked-light"> {{ question.question }}
-                <input class="checkbox-tools-yes-no" type="radio" :name="`${div_name}-yes-no-${panelId}`"
-                    :id="`${div_name}-yes-${panelId}`" value="yes" @input="update_edit_state($event.target.value)">
-                <label :class="`normal for-checkbox-tools-yes-no question-${edit_type.name}`" :for="`${div_name}-yes-${panelId}`">
-                    {{ config.interface_text.questions.binary_yes }}
-                </label>
-                <input class="checkbox-tools-yes-no" type="radio" :name="`${div_name}-yes-no-${panelId}`"
-                    :id="`${div_name}-no-${panelId}`" value="no" @input="update_edit_state($event.target.value)">
-                <label :class="`normal for-checkbox-tools-yes-no question-${edit_type.name}`" :for="`${div_name}-no-${panelId}`">
-                    {{ config.interface_text.questions.binary_no }}
-                </label>
-            </p>
+            <p class="vipr-question-label">{{ question.question }}</p>
+            <div class="vipr-question-options" role="radiogroup" :aria-label="question.question">
+                <div class="vipr-choice" v-for="answer in ['yes', 'no']" :key="answer">
+                    <input class="checkbox-tools-yes-no" type="radio" :name="`${div_name}-yes-no-${panelId}`"
+                        :id="`${div_name}-${answer}-${panelId}`" :value="answer" @input="update_edit_state($event.target.value)">
+                    <label :class="`for-checkbox-tools-yes-no question-${edit_type.name}`" :for="`${div_name}-${answer}-${panelId}`">
+                        {{ config.interface_text.questions[`binary_${answer}`] }}
+                    </label>
+                </div>
+            </div>
         </div>
 
         <!-- If the question is an inline text box -->
-        <div v-if="question.options === 'textbox'" class="flex items-center mt2">
-            <p class="mb3 b tracked-light">{{ question.question }}</p>
+        <div v-if="question.options === 'textbox'">
+            <label class="vipr-question-label" :for="`${div_name}-${panelId}`">{{ question.question }}</label>
             <input type="text" class="question-textbox" :name="`${div_name}-textbox-${panelId}`" :id="`${div_name}-${panelId}`" 
-                :placeholder="config.interface_text.questions.textbox_placeholder" @input="update_edit_state($event.target.value)"
-                :class="`db border-box hover-black ba b--black-20 pa2 br2 ml3 flex-auto`" />
-            <label :class="`normal for-question-textbox question-${edit_type.name}`" :for="`${div_name}-${panelId}`"></label>
-            
+                :placeholder="config.interface_text.questions.textbox_placeholder" @input="update_edit_state($event.target.value)" />
         </div>
 
         <!-- If the question is an open-ended text area -->
         <div v-if="question.options === 'textarea'">
-            <p class="mt0 pt2 mb3 b tracked-light"> {{ question.question }}</p>
-
+            <label class="vipr-question-label" :for="`${div_name}-${panelId}`">{{ question.question }}</label>
             <textarea class="question-textarea" :name="`${div_name}-textarea-${panelId}`" :id="`${div_name}-${panelId}`" :placeholder="config.interface_text.questions.textbox_placeholder" 
-                @input="update_edit_state($event.target.value)" :class="`db border-box hover-black w-100 ba b--black-20 pa2 br2 mb2`" />
-            <label :class="`normal for-question-textarea question-${edit_type.name}`" :for="`${div_name}-${panelId}`"></label>
+                @input="update_edit_state($event.target.value)" />
         </div>
     </div>
 </template>

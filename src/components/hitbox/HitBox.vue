@@ -37,8 +37,15 @@ export default {
     ],
     data() {
         return {
-            showContext: false,
-            uid: this.$.uid
+            showContext: false
+        }
+    },
+    computed: {
+        disabledFeatures() {
+            return Object.values(this.config.disable || {});
+        },
+        isBookmarked() {
+            return Boolean(this.hits_data?.[this.current_hit - 1]?.bookmark);
         }
     },
     watch: {
@@ -78,12 +85,6 @@ export default {
                 class_name += ' circle-bookmark'
             }
             return class_name
-        },
-        get_bookmark_class() {
-            if (this.hits_data && "bookmark" in this.hits_data[this.current_hit - 1] && this.hits_data[this.current_hit - 1]["bookmark"]) {
-                return 'bookmark-active'
-            }
-            return ''
         },
         go_to_hit(hit_num) {
             if (hit_num > this.total_hits) {
@@ -277,86 +278,82 @@ export default {
 
 <template>
     <section id="hit" class="vipr-hitbox">
-        <div class="cf mt1 hit-header">
-            <div class="tc f3 mt1 hit-selector">
-                <button @click="go_to_hit(current_hit - 1)" class="mid-gray br-100 pa1 bw0 bg-near-white pointer prev-next-btns">&nbsp;&lt;&nbsp;</button>
-                {{ config.interface_text.hit_box.hit_label }} <span>{{ current_hit }}</span> / <span>{{ total_hits }}&nbsp;</span>
-                <button v-if="!(config.crowdsource && current_hit == total_hits)" @click="go_to_hit(current_hit + 1)" class="mid-gray br-100 pa1 bw0 bg-near-white pointer prev-next-btns">&nbsp;&gt;&nbsp;</button>
-                <button v-else @click="submit_crowsource()" class="ml2 pa1 ph3 br-pill-ns ba bw1 grow pointer crowdsource-submit">Submit</button>
+        <div class="hit-header">
+            <div class="vipr-hit-controls">
+                <div class="hit-selector">
+                    <button type="button" class="vipr-hit-button vipr-hit-icon" aria-label="Previous hit" :disabled="current_hit <= 1" @click="go_to_hit(current_hit - 1)">
+                        <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+                    </button>
+                    <span>{{ config.interface_text.hit_box.hit_label }} {{ current_hit }} / {{ total_hits }}</span>
+                    <button v-if="!(config.crowdsource && current_hit == total_hits)" type="button" class="vipr-hit-button vipr-hit-icon" aria-label="Next hit" :disabled="current_hit >= total_hits" @click="go_to_hit(current_hit + 1)">
+                        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                    </button>
+                    <button v-else type="button" class="vipr-hit-button crowdsource-submit" @click="submit_crowsource()">Submit</button>
+                </div>
+                <div class="vipr-hit-actions">
+                    <button v-if="config.instructions && !config.prepend_instructions" type="button" class="vipr-hit-button" @click="toggle_instructions()">
+                        {{ config.interface_text.buttons.instructions_label }}
+                    </button>
+                    <button type="button" class="vipr-hit-button" :disabled="disabledFeatures.includes('download')" @click="file_download">
+                        <i class="fa-solid fa-download" aria-hidden="true"></i> Download JSON
+                    </button>
+                    <button type="button" class="vipr-hit-button" :disabled="disabledFeatures.includes('upload')" @click="$refs.uploadInput.click()">
+                        <i class="fa-solid fa-upload" aria-hidden="true"></i> Upload JSON
+                    </button>
+                    <input ref="uploadInput" type="file" hidden :disabled="disabledFeatures.includes('upload')" @change="file_upload">
+                </div>
             </div>
 
-            <div class="hit-instructions">
-                <button v-if="config.instructions && !config.prepend_instructions" @click="toggle_instructions()" class="pa2 ph3 br-pill-ns ba bw1 grow pointer hit-instructions-btn">
-                    <span class="f4">{{ config.interface_text.buttons.instructions_label }}</span>
-                </button>
-            </div>
-
-            <div class="mr3 hit-browser">
+            <div class="hit-browser">
                 <div class="hit-browser-inner">
                     <span v-for="n in total_hits" v-bind:key="'circle-' + n" v-bind:id="'circle-' + n" v-bind:class="get_circle_class(n)" @click="go_to_hit_circle(n, $e)" class="circle pointer"><span class="tooltiptext">{{n}}</span></span>
                 </div>
             </div>
-
-            <div class="fr hit-file-buttons">
-                <div class="mt1 mr1 fr">
-                    <input type="button" class="download-btn-input" :id="'download-btn-' + uid" @click="file_download"/>
-                    <label class="file-upload file-download br-100 w2-5 h2-5 pointer" :for="'download-btn-' + uid" :class="{'disabled': config.disable && Object.values(config.disable).includes('download')}"><i class="fa fa-arrow-down"></i></label>
-                </div>
-
-                <div class="mt1 mr2 ml2 fr">
-                    <input type="file" class="upload-btn-input" :id="'upload-btn-' + uid" @change="file_upload"/>
-                    <label class="file-upload br-100 w2-5 h2-5 pointer" :for="'upload-btn-' + uid" :class="{'disabled': config.disable && Object.values(config.disable).includes('upload')}"><i class="fa fa-arrow-up"></i></label>
-                </div>
-            </div>            
         </div>
-        <div>
-            <div class="ba b--black-80 br2 pa2">
-                <div class="fr">
-                    <i @click="restart_hit" class="fa-solid fa-arrows-rotate fa-lg pointer mr2"></i>
-                    <i @click="bookmark_hit" class="bookmark fa-regular fa-bookmark fa-lg pointer ml1" :class="get_bookmark_class()"></i>
+        <div class="vipr-hit-content">
+            <div class="vipr-hit-tools">
+                <button v-if="showConfigToggle()" type="button" class="vipr-hit-button" :aria-expanded="showContext" :disabled="disabledFeatures.includes('selection')" @click="toggle_context">
+                    <i class="fa-solid" :class="showContext ? 'fa-arrow-up-short-wide' : 'fa-arrow-down-short-wide'" aria-hidden="true"></i>
+                    {{ showContext ? config.interface_text.buttons.hide_context_label : config.interface_text.buttons.show_context_label }}
+                </button>
+                <div class="vipr-hit-actions">
+                    <button type="button" class="vipr-hit-button vipr-hit-icon" title="Reset edits for this hit" aria-label="Reset edits for this hit" @click="restart_hit">
+                        <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="vipr-hit-button vipr-hit-icon" title="Bookmark this hit" aria-label="Bookmark this hit" :aria-pressed="isBookmarked" @click="bookmark_hit">
+                        <i :class="isBookmarked ? 'fa-solid' : 'fa-regular'" class="fa-bookmark" aria-hidden="true"></i>
+                    </button>
                 </div>
+            </div>
 
-                <p v-if="showConfigToggle()" @click="toggle_context" class="context_button pa2 br-pill-ns ba bw1 grow" :class="{'disabled': config.disable && Object.values(config.disable).includes('selection')}">
-                    <div v-if="showContext">
-                        <i class="fa-solid fa-arrow-up-short-wide fa-1-5x icon-default pointer mr2"></i>
-                        <span class="f5">{{ config.interface_text.buttons.hide_context_label }}</span>
-                    </div>
-                    <div v-else>
-                        <i class="fa-solid fa-arrow-down-short-wide fa-1-5x icon-default pointer mr2"></i>
-                        <span class="f5">{{ config.interface_text.buttons.show_context_label }}</span>
-                    </div>
-                </p>
-
-                <div class="context-container">
-                    <div class="mb2" v-if="hits_data && hits_data[current_hit - 1] && hits_data[current_hit - 1].context">
-                        <div class="cf" v-if="config.interface_text.typology.context_label != ''">
-                            <p class="fl f3 mt1 mb1">
-                                <span class="f5">{{ config.interface_text.typology.context_label }}:</span>
-                            </p>
-                        </div>
-                        <!-- <div class="f4 lh-paras">{{ hits_data[current_hit - 1].context }}</div> -->
-                        <vue-markdown :source="hits_data[current_hit - 1].context" class="mt0 mb0" />
-                    </div>
-                </div>
-
-                <div class="cf" v-if="showAdjacent() && source_exists()"></div>
-
-                <div :class="{'adjacent': showAdjacent() }">
-                    <div class="grid-child">
-                        <div class="cf" v-if="source_exists()">
-                            <p class="fl f3 mt0 mb1 orig-sentence-header">
-                                <span class="f5">{{ config.interface_text.typology.source_label }}:</span>
-                            </p>
-                        </div>
-                        <Sent sent_type="source" v-bind="$props" :remove_selected="remove_selected" />
-                    </div>
-
-                    <div class="grid-child">
-                        <p class="f3 mb1" v-if="target_exists()" :class="{'mt0': !source_exists() || showAdjacent() }">
-                            <span class="f5">{{ config.interface_text.typology.target_label }}:</span>
+            <div class="context-container">
+                <div class="mb2" v-if="hits_data && hits_data[current_hit - 1] && hits_data[current_hit - 1].context">
+                    <div class="cf" v-if="config.interface_text.typology.context_label != ''">
+                        <p class="fl f3 mt1 mb1">
+                            <span class="f5">{{ config.interface_text.typology.context_label }}:</span>
                         </p>
-                        <Sent sent_type="target" v-bind="$props" :remove_selected="remove_selected" />
                     </div>
+                    <vue-markdown :source="hits_data[current_hit - 1].context" class="mt0 mb0" />
+                </div>
+            </div>
+
+            <div class="cf" v-if="showAdjacent() && source_exists()"></div>
+
+            <div :class="{'adjacent': showAdjacent() }">
+                <div class="grid-child">
+                    <div class="cf" v-if="source_exists()">
+                        <p class="fl f3 mt0 mb1 orig-sentence-header">
+                            <span class="f5">{{ config.interface_text.typology.source_label }}:</span>
+                        </p>
+                    </div>
+                    <Sent sent_type="source" v-bind="$props" :remove_selected="remove_selected" />
+                </div>
+
+                <div class="grid-child">
+                    <p class="f3 mb1" v-if="target_exists()" :class="{'mt0': !source_exists() || showAdjacent() }">
+                        <span class="f5">{{ config.interface_text.typology.target_label }}:</span>
+                    </p>
+                    <Sent sent_type="target" v-bind="$props" :remove_selected="remove_selected" />
                 </div>
             </div>
         </div>

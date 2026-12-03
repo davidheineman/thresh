@@ -22,7 +22,7 @@ edits:
     label: "Edit Name"
     enable_input: true          # Enables selecting this edit on the input
     enable_output: true         # Enables selecting this edit on the output
-    color: red                  # Use HEX codes, or pre-defined colors
+    color: "#5662a8"            # Use HEX codes, or pre-defined colors
     icon: fa-magnifying-glass   # <- Use any icon name from http://fontawesome.com/search?o=r&m=free
     
     # Specify annotations for the edit

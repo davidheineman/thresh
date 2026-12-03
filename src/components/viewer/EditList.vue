@@ -289,7 +289,7 @@ export default {
                 let key = edit['category'];
                 let light = !this.hasAnnotation(edit) ? "-light" : ""
                 new_html += `
-                    <div class='cf'>
+                    <div class='cf vipr-edit-entry'>
                         <div class="fl w-80 edit">`;
                 
                 // Render edit
@@ -328,13 +328,13 @@ export default {
                 if (!this.hasAnnotation(edit)) {
                     if (!this.config.disable || !Object.values(this.config.disable).includes('annotation')) {
                         new_html += `
-                            <span class="f4 i black-60">${this.config.interface_text.annotation_viewer.not_annotated_text_1} <i class="fa-solid fa-pencil"></i> ${this.config.interface_text.annotation_viewer.not_annotated_text_2}</span>
+                            <span class="vipr-edit-status">${this.config.interface_text.annotation_viewer.not_annotated_text_1} <i class="fa-solid fa-pencil"></i> ${this.config.interface_text.annotation_viewer.not_annotated_text_2}</span>
                         `;
                     }
                 } else {
                     const edit_config = this.getEditConfig(key)
                     let ann_html = this.getAnnotationHtml(edit_config['annotation'], edit['annotation'])
-                    new_html += `<span class="f4 i">${ann_html}</span>`;
+                    new_html += `<span class="vipr-edit-result">${ann_html}</span>`;
                 }
 
                 let disabled = ''
