@@ -39,6 +39,8 @@ export default {
 
             deploy_open: false,
             cite_open: false,
+            advanced_open: false,
+            dark_mode: false,
             selectedTemplate: '',
 
             dragging: {
@@ -134,6 +136,13 @@ export default {
                 }).catch((error) => {
                     reject(error);
                 });
+            });
+        },
+        toggle_advanced() {
+            this.advanced_open = !this.advanced_open;
+            if (this.advanced_open) this.$nextTick(() => {
+                this.dataEditor?.layout();
+                this.configEditor?.layout();
             });
         },
         toggle_deploy() {
@@ -240,7 +249,7 @@ export default {
             }
         }
     },
-    created: async function() {
+    mounted: async function() {
         // Initialize monaco editors
         const { dataEditor, configEditor, getDataValue, getConfigValue, setDataValue, setConfigValue } = await this.update_editors();
         this.dataEditor = dataEditor
@@ -256,7 +265,7 @@ export default {
         
         this.load_builder(template_arg)
 
-        window.addEventListener('resize', this.reset_col_sizes);
+        // The redesigned workspace is CSS-grid-driven; no draggable splitter required.
     },
     computed: {
         isViewable() {
@@ -270,96 +279,73 @@ export default {
 </script>
 
 <template>
-    <Deploy :deploy_open="deploy_open" :toggle_deploy="toggle_deploy" :config="config" :input_data="data" />
-    <Cite :cite_open="cite_open" :toggle_cite="toggle_cite" :config="config" />
-    <main class="builder-container">
-        <div class="header">
-            <div class="template-label-name">
-                <img src="/favicon.ico" width=40 alt="Icon">
-                <!-- <h3>Annotation Builder</h3> -->
+    <div class="vipr-app" :class="{ 'vipr-dark': dark_mode }">
+        <Deploy :deploy_open="deploy_open" :toggle_deploy="toggle_deploy" :config="config" :input_data="data" />
+        <Cite :cite_open="cite_open" :toggle_cite="toggle_cite" :config="config" />
+
+        <header class="vipr-topbar">
+            <div class="vipr-brand"><span class="vipr-brand-symbol">◈</span><span>VIPR <small>Annotation workspace</small></span></div>
+            <div class="vipr-header-actions">
+                <button type="button" class="vipr-icon-btn" @click="dark_mode = !dark_mode" :aria-label="dark_mode ? 'Use light mode' : 'Use dark mode'" :title="dark_mode ? 'Light mode' : 'Dark mode'">
+                    <i :class="dark_mode ? 'fa-solid fa-sun' : 'fa-solid fa-moon'"></i>
+                </button>
+                <button type="button" class="vipr-settings-btn" @click="toggle_advanced" :aria-expanded="advanced_open" aria-controls="vipr-advanced">
+                    <i class="fa-solid fa-sliders"></i> <span>Advanced tools</span>
+                </button>
             </div>
-            <div class="template-label-header">
-                <h2 v-if="config != null && config != undefined">Editing: {{ config.template_label }}</h2>
-            </div>
+        </header>
+
+        <section class="vipr-intro">
             <div>
-                <a href="https://github.com/davidheineman/thresh.tools" class="github-corner" aria-label="View source on GitHub">
-                <svg width="45" height="45" viewBox="0 0 250 250" style="fill:#727272; color:#151513; position: absolute; top: 0; border: 0; right: 0;" aria-hidden="true">
-                    <path d="M0,0 L115,115 L130,115 L142,142 L250,250 L250,0 Z"></path>
-                    <path d="M128.3,109.0 C113.8,99.7 119.0,89.6 119.0,89.6 C122.0,82.7 120.5,78.6 120.5,78.6 C119.2,72.0 123.4,76.3 123.4,76.3 C127.3,80.9 125.5,87.3 125.5,87.3 C122.9,97.6 130.6,101.9 134.4,103.2" fill="currentColor" style="transform-origin: 130px 106px;" class="octo-arm"></path>
-                    <path d="M115.0,115.0 C114.9,115.1 118.7,116.5 119.8,115.4 L133.7,101.6 C136.9,99.2 139.9,98.4 142.2,98.6 C133.8,88.0 127.5,74.4 143.8,58.0 C148.5,53.4 154.0,51.2 159.7,51.0 C160.3,49.4 163.2,43.6 171.4,40.1 C171.4,40.1 176.1,42.5 178.8,56.2 C183.1,58.6 187.2,61.8 190.9,65.4 C194.5,69.0 197.7,73.2 200.1,77.6 C213.8,80.2 216.3,84.9 216.3,84.9 C212.7,93.1 206.9,96.0 205.4,96.6 C205.1,102.4 203.0,107.8 198.3,112.5 C181.9,128.9 168.3,122.5 157.7,114.1 C157.9,116.9 156.7,120.9 152.7,124.9 L141.0,136.5 C139.8,137.7 141.6,141.9 141.8,141.8 Z" fill="currentColor" class="octo-body"></path>
-                </svg>
-                </a>
+                <span class="vipr-eyebrow">TEXT EVALUATION</span>
+                <h1>{{ config?.template_label || 'Annotation workspace' }}</h1>
+                <p>Select text in the source or target, then use the annotation panel to record your feedback.</p>
             </div>
-        </div>
-        <div id="builder" class="builder" @mouseup="end_drag" @mousemove="on_drag">
-            <div class="editor" id="editor">
-                <div class='submit-container'>
-                    <select id="types" v-model="selectedTemplate" class="template-selector h-100 db h2 f6 bg-near-white ba b--sliver" name="">
-                        <option value="">Explore templates...</option>
-                        <optgroup v-for="task in uniqueTasks" :label="task" :key="task">
-                            <option v-for="(template, index) in templatesByTask(task)" :value="template.path" :key="index">{{ template.name }}</option>
-                        </optgroup>
-                    </select>
-                    <button class='pa2 ba bw1 pointer btn-gold' @click="toggle_cite" v-if="config != null && config != undefined && config.citation">
-                        <span class="f5 b">Cite this Typology</span>
-                        <i class="fa-solid fa-crown fa-1-3x icon-default ml2"></i>
-                    </button>
-                    <a v-if="config != null && config != undefined && isViewable" :href="config.template_name" target="_blank">
-                        <button class='pa2 ba bw1 pointer btn-green'>
-                            <span class="f5 b">View</span>
-                            <i class="fa-solid fa-up-right-from-square fa-1-3x icon-default ml2"></i>
-                        </button>
-                    </a> 
-                    <button class='pa2 ba bw1 pointer deploy-btn' @click="toggle_deploy">
-                        <span class="f5 b">Deploy</span>
-                        <i class="fa-solid fa-angles-up fa-1-3x icon-default ml2"></i>
-                    </button>
-                    <button class='pa2 ba bw1 pointer btn-blue' @click="compile">
-                        <span class="f5 b">Compile</span>
-                        <i class="fa-solid fa-repeat fa-1-3x icon-default ml2"></i>
-                    </button>
+        </section>
+
+        <main class="vipr-main">
+            <div v-if="config && data" class="vipr-preview">
+                <div v-if="config.adjudication" class="vipr-adjudication">
+                    <Interface v-for="idx in config.adjudication" :key="idx" :highlight="config.highlight_first_interface && idx == 1"
+                        :input_data="{ data: data }" :consumed_config="{ config: config }" />
                 </div>
-                <div class='editor-container config-editor-container' id="config-editor-container">
-                    <div id='config-editor' />
-                </div>
-                <div class="h-resize-handle" id="h-resize-handle" @mousedown="start_drag('horizontal')"><div class='h-resize-dots'></div></div>
-                <div class='editor-container data-editor-container' id="data-editor-container">
-                    <div id='data-editor' />
-                </div>
+                <Interface v-else :input_data="{ data: data }" :consumed_config="{ config: config }" />
             </div>
-            <div class="resize-handle" id="resize-handle" @mousedown="start_drag('vertical')"><div class='resize-dots'></div></div>
-            <div class="sandbox" id="sandbox">
-                <div v-if="
-                    config != null && config != undefined &&
-                    data != null && data != undefined
-                ">
-                    <div v-if="config.adjudication" class="adjudication-container">
-                        <Interface 
-                            v-for="idx in config.adjudication"
-                            v-bind:key="idx"
-                            :class="highlight_container(idx)"
-                            :highlight="config.highlight_first_interface && idx == 1"
-                            :input_data={data}
-                            :consumed_config={config}
-                        />
-                    </div>
-                    <div v-else class="mt4">
-                        <Interface 
-                            :input_data={data}
-                            :consumed_config={config}
-                        />
-                    </div>
-                </div>
-                <div v-else>
-                    <div class="spinner-container">
-                        <div class="spinner"></div>
-                    </div>
-                </div>
+            <div v-else class="vipr-loading" role="status"><div class="spinner"></div><p>Loading annotation workspace…</p></div>
+        </main>
+
+        <div v-if="advanced_open" class="vipr-drawer-backdrop" @click="toggle_advanced"></div>
+        <aside id="vipr-advanced" class="vipr-advanced" :class="{ 'is-open': advanced_open }" :aria-hidden="!advanced_open">
+            <div class="vipr-drawer-heading">
+                <div><span class="vipr-eyebrow">RESEARCHER TOOLS</span><h2>Workspace settings</h2></div>
+                <button type="button" class="vipr-icon-btn" @click="toggle_advanced" aria-label="Close advanced tools"><i class="fa-solid fa-xmark"></i></button>
             </div>
-        </div>
-    </main>
+            <p class="vipr-drawer-help">Change the template or edit the underlying configuration and example data. These tools are hidden from the normal annotation workspace.</p>
+            <label class="vipr-field-label" for="vipr-templates">Template</label>
+            <select id="vipr-templates" v-model="selectedTemplate" class="vipr-select">
+                <option value="">Choose a template…</option>
+                <optgroup v-for="task in uniqueTasks" :key="task" :label="task">
+                    <option v-for="template in templatesByTask(task)" :key="template.path" :value="template.path">{{ template.name }}</option>
+                </optgroup>
+            </select>
+            <div class="vipr-editor-group">
+                <label class="vipr-field-label">Annotation configuration · YAML</label>
+                <div id="config-editor" class="vipr-code-editor"></div>
+            </div>
+            <div class="vipr-editor-group">
+                <label class="vipr-field-label">Examples and raw data · JSON</label>
+                <div id="data-editor" class="vipr-code-editor"></div>
+            </div>
+            <div class="vipr-drawer-buttons">
+                <button type="button" class="vipr-primary" @click="compile">Apply changes</button>
+                <button type="button" @click="toggle_deploy">Deploy</button>
+                <button v-if="config?.citation" type="button" @click="toggle_cite">Citation</button>
+            </div>
+            <p class="vipr-drawer-help">Changes are applied to this preview. Use the existing deployment workflow to publish a configured interface.</p>
+        </aside>
+    </div>
 </template>
 
 <style>
-  @import '../../assets/css/editor.css';
+  @import '../../assets/css/vipr.css';
 </style>

@@ -214,7 +214,7 @@ export default {
             return this.hits_data && this.hits_data[this.current_hit - 1] && this.hits_data[this.current_hit - 1].context
         },
         showAdjacent() {
-          return this.config.hasOwnProperty('display') && Object.values(this.config.display).includes('text-side-by-side') && this.source_exists() && this.target_exists()
+          return this.source_exists() && this.target_exists()
         },
         showConfigToggle() {
           return this.config.hasOwnProperty('display') && Object.values(this.config.display).includes('hide-context') && this.context_exists()
@@ -276,7 +276,7 @@ export default {
 </script>
 
 <template>
-    <section id="hit">
+    <section id="hit" class="vipr-hitbox">
         <div class="cf mt1 hit-header">
             <div class="tc f3 mt1 hit-selector">
                 <button @click="go_to_hit(current_hit - 1)" class="mid-gray br-100 pa1 bw0 bg-near-white pointer prev-next-btns">&nbsp;&lt;&nbsp;</button>

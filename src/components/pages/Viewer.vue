@@ -170,7 +170,7 @@ export default {
 </script>
 
 <template>
-    <main v-if="
+    <main class="vipr-viewer vipr-app" v-if="
         (consumed_config != null && consumed_config != undefined) &&
         (data != null && data != undefined) &&
         is_fetching == false">
@@ -191,13 +191,13 @@ export default {
             />
         </div>
     </main>
-    <main v-else-if="
+    <main class="vipr-viewer vipr-app" v-else-if="
         (consumed_config != null && consumed_config != undefined) &&
         (data == null || data == undefined) &&
         is_fetching == false">
         <Landing v-bind="$data" />
     </main>
-    <main v-else>
+    <main class="vipr-viewer vipr-app" v-else>
         <div class="spinner-container">
             <div class="spinner"></div>
         </div>
@@ -206,4 +206,5 @@ export default {
 
 <style>
   @import '../../assets/css/viewer.css';
+  @import '../../assets/css/vipr.css';
 </style>
