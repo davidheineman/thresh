@@ -53,6 +53,16 @@ const routes = [
     { path: joinPaths(basePath, '/annotate'), props: () => ({ serverless: true }), component: () => import("./components/pages/Viewer.vue") }
 ]
 
+if (import.meta.env.DEV) {
+    routes.push({
+        path: joinPaths(basePath, '/researcher'),
+        component: () => import('./components/pages/Builder.vue').then(({ default: Builder }) => ({
+            name: 'ResearcherWorkspace',
+            render: () => h(Builder, { researcherTools: true }),
+        })),
+    })
+}
+
 for (const template of templates) {
     const template_path = template.path
     routes.push({ path: joinPaths(basePath, `/${template.path}`), props: () => ({ template_path: template_path }), component: () => import("./components/pages/Viewer.vue") })

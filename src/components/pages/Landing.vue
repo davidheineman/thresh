@@ -1,7 +1,9 @@
 <script setup>
 import _ from 'lodash';
 import jsyaml from 'js-yaml';
-import { handle_file_upload, download_data, get_file_path } from "../../assets/js/file-util.js";
+import { handle_file_upload, download_data, get_file_path, joinPaths } from "../../assets/js/file-util.js";
+
+const researcherToolsAvailable = import.meta.env.DEV;
 </script>
 
 <script>
@@ -100,7 +102,8 @@ export default {
     },
     computed: {
         template_link() {
-            return `/?t=${this.customize_template_link}`;
+            const params = new URLSearchParams({ t: this.customize_template_link });
+            return `${joinPaths(import.meta.env.BASE_URL, '/researcher')}?${params}`;
         }
     }
 }
@@ -139,7 +142,7 @@ export default {
                 <a @click="get_example_data">
                     <button class="pa2 ph3 br-pill-ns ba bw1 grow hit-instructions-btn">View Example Data</button>
                 </a>
-                <a :href="template_link" v-if="customize_template_link">
+                <a :href="template_link" v-if="researcherToolsAvailable && customize_template_link">
                     <button class="pa2 ph3 br-pill-ns ba bw1 grow hit-instructions-btn">Customize this Template</button>
                 </a>
                 <a v-if="config.paper_link" :href="config.paper_link" target="_blank">

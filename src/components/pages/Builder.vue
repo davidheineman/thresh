@@ -1,13 +1,16 @@
 <script setup>
     import Interface from "./Interface.vue";
-    import Deploy from "../builder/Deploy.vue";
     import Cite from "../builder/Cite.vue";
+    import { defineAsyncComponent, markRaw } from 'vue';
 
     import { download_data, download_config, get_file_path, joinPaths } from "../../assets/js/file-util.js";
 
     import jsyaml from 'js-yaml';
-    import * as monaco from 'monaco-editor'
     import loader from "@monaco-editor/loader";
+
+    const Deploy = import.meta.env.DEV
+        ? defineAsyncComponent(() => import('../builder/Deploy.vue'))
+        : null;
 
     // Configure Monaco editor
     loader.config({ paths: { vs: 'https://unpkg.com/monaco-editor@0.33.0/min/vs' } }) // or local
@@ -29,6 +32,9 @@
 
 
 export default {
+    props: {
+        researcherTools: Boolean,
+    },
     data() {
         return {
             data: null,
@@ -68,7 +74,7 @@ export default {
             if (data != this.dataInput) {
                 this.dataInput = JSON.stringify(data, null, 2)
             }
-            this.setDataValue(this.dataInput)
+            this.setDataValue?.(this.dataInput)
         },
         async set_config(config) {
             let parsedYaml = jsyaml.load(config);
@@ -76,7 +82,7 @@ export default {
             if (parsedYaml != this.configInput) {
                 this.configInput = jsyaml.dump(parsedYaml)
             }
-            this.setConfigValue(config)
+            this.setConfigValue?.(config)
         },
         async push_config(config) {
             // Load language template
@@ -250,14 +256,15 @@ export default {
         }
     },
     mounted: async function() {
-        // Initialize monaco editors
-        const { dataEditor, configEditor, getDataValue, getConfigValue, setDataValue, setConfigValue } = await this.update_editors();
-        this.dataEditor = dataEditor
-        this.configEditor = configEditor
-        this.getDataValue = getDataValue
-        this.getConfigValue = getConfigValue
-        this.setDataValue = setDataValue
-        this.setConfigValue = setConfigValue
+        if (this.researcherTools) {
+            const { dataEditor, configEditor, getDataValue, getConfigValue, setDataValue, setConfigValue } = await this.update_editors();
+            this.dataEditor = markRaw(dataEditor)
+            this.configEditor = markRaw(configEditor)
+            this.getDataValue = getDataValue
+            this.getConfigValue = getConfigValue
+            this.setDataValue = setDataValue
+            this.setConfigValue = setConfigValue
+        }
 
         const urlParams = new URLSearchParams(window.location.search);
         let template_arg = urlParams.get('t');
@@ -266,6 +273,10 @@ export default {
         this.load_builder(template_arg)
 
         // The redesigned workspace is CSS-grid-driven; no draggable splitter required.
+    },
+    beforeUnmount() {
+        this.dataEditor?.dispose();
+        this.configEditor?.dispose();
     },
     computed: {
         isViewable() {
@@ -280,8 +291,8 @@ export default {
 
 <template>
     <div class="vipr-app" :class="{ 'vipr-dark': dark_mode }">
-        <Deploy :deploy_open="deploy_open" :toggle_deploy="toggle_deploy" :config="config" :input_data="data" />
-        <Cite :cite_open="cite_open" :toggle_cite="toggle_cite" :config="config" />
+        <Deploy v-if="researcherTools" :deploy_open="deploy_open" :toggle_deploy="toggle_deploy" :config="config" :input_data="data" />
+        <Cite v-if="researcherTools" :cite_open="cite_open" :toggle_cite="toggle_cite" :config="config" />
 
         <header class="vipr-topbar">
             <div class="vipr-brand"><span class="vipr-brand-symbol">◈</span><span>VIPR <small>Annotation workspace</small></span></div>
@@ -289,7 +300,7 @@ export default {
                 <button type="button" class="vipr-icon-btn" @click="dark_mode = !dark_mode" :aria-label="dark_mode ? 'Use light mode' : 'Use dark mode'" :title="dark_mode ? 'Light mode' : 'Dark mode'">
                     <i :class="dark_mode ? 'fa-solid fa-sun' : 'fa-solid fa-moon'"></i>
                 </button>
-                <button type="button" class="vipr-settings-btn" @click="toggle_advanced" :aria-expanded="advanced_open" aria-controls="vipr-advanced">
+                <button v-if="researcherTools" type="button" class="vipr-settings-btn" @click="toggle_advanced" :aria-expanded="advanced_open" aria-controls="vipr-advanced">
                     <i class="fa-solid fa-sliders"></i> <span>Advanced tools</span>
                 </button>
             </div>
@@ -315,7 +326,7 @@ export default {
         </main>
 
         <div v-if="advanced_open" class="vipr-drawer-backdrop" @click="toggle_advanced"></div>
-        <aside id="vipr-advanced" class="vipr-advanced" :class="{ 'is-open': advanced_open }" :aria-hidden="!advanced_open">
+        <aside v-if="researcherTools" id="vipr-advanced" class="vipr-advanced" :class="{ 'is-open': advanced_open }" :aria-hidden="!advanced_open">
             <div class="vipr-drawer-heading">
                 <div><span class="vipr-eyebrow">RESEARCHER TOOLS</span><h2>Workspace settings</h2></div>
                 <button type="button" class="vipr-icon-btn" @click="toggle_advanced" aria-label="Close advanced tools"><i class="fa-solid fa-xmark"></i></button>
