@@ -65,10 +65,10 @@
    receive consistent widths and spacing when shown together. */
 .vipr-preview #hit .adjacent { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-height: none; }
 .vipr-preview .vipr-annotation-panel { background: var(--vipr-surface); border: 1px solid var(--vipr-border); border-radius: 13px; padding: 20px; min-width: 0; }
-.vipr-preview .vipr-annotation-panel > .cf, .vipr-preview .vipr-annotation-panel > .mt1 { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; justify-content: space-between; margin: 0 0 14px !important; }
-.vipr-preview .vipr-annotation-panel > .cf > .fl, .vipr-preview .vipr-annotation-panel > .mt1 > .fl { float: none; width: auto; }
-.vipr-preview .vipr-annotation-panel > .cf > .fl > p, .vipr-preview .vipr-annotation-panel > .mt1 > .fl > p { margin: 0; font-size: 13px !important; font-weight: 750; }
-.vipr-preview .vipr-annotation-panel > .cf > .fl:last-child, .vipr-preview .vipr-annotation-panel > .mt1 > .fl:last-child { float: none; width: auto; }
+.vipr-preview .vipr-annotation-panel > .cf { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; justify-content: space-between; margin: 0 0 14px !important; }
+.vipr-preview .vipr-annotation-panel > .cf > .fl { float: none; width: auto; }
+.vipr-preview .vipr-annotation-panel > .cf > .fl > p { margin: 0; font-size: 13px !important; font-weight: 750; }
+.vipr-preview .vipr-annotation-panel > .cf > .fl:last-child { float: none; width: auto; }
 .vipr-preview .vipr-annotation-panel .add_button { display: inline-flex; align-items: center; border: 1px solid var(--vipr-border); border-radius: 9px; padding: 9px 12px; font-size: 12px; background: var(--vipr-card); color: var(--vipr-ink); margin: 0; }
 .vipr-preview .vipr-annotation-panel .add_button span { font-size: 12px !important; }
 .vipr-preview .vipr-annotation-panel .edit-box { max-width: 100%; }
